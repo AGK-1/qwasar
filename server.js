@@ -1,10 +1,11 @@
-const express = require("express");
+import express from 'express';
+import sqlite3 from 'sqlite3';
+import bcrypt from 'bcrypt';
+import session from 'express-session';
+import { initDB } from './tmp/db.js'
+
+
 const app = express();
-
-const bcrypt = require('bcrypt');
-const initDB = require('./tmp/db');
-const session = require('express-session');
-
 app.set("view engine", "ejs");
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

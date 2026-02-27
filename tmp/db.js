@@ -1,30 +1,29 @@
-const sqlite3 = require('sqlite3');
-const { open } = require('sqlite');
+import sqlite3 from 'sqlite3';
+import { open } from 'sqlite';
 
-async function initDB() {
+export async function initDB() {
     const db = await open({
         filename: './database.sqlite',
         driver: sqlite3.Database
     });
 
-    
     await db.exec(`
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT,
-            email TEXT UNIQUE,
-            password TEXT,
-            role TEXT DEFAULT 'user'
-        );
+            email TEXT,
+            password TEXT
+        )
+    `);
+
+    await db.exec(`
         CREATE TABLE IF NOT EXISTS projects (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT,
             description TEXT,
-            user_id INTEGER,
-            FOREIGN KEY (user_id) REFERENCES users(id)
-        );
+            user_id INTEGER
+        )
     `);
+
     return db;
 }
-
-module.exports = initDB;
