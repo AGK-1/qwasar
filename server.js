@@ -1,0 +1,196 @@
+const express = require("express");
+const app = express();
+
+const bcrypt = require('bcrypt');
+const initDB = require('./db');
+const session = require('express-session');
+
+app.set("view engine", "ejs");
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('public'));
+
+app.use(session({
+    secret: 'my-secret-key', // Придумай свой секретный ключ
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        secure: false,
+        maxAge: 1000 * 60 * 60
+    } // Поставь true, если используешь HTTPS
+}));
+
+app.get('/', (req, res) => {
+    res.render('index');
+});
+
+app.post('/register', async (req, res) => {
+    console.log("Get data:", req.body);
+    const { name, email, password } = req.body;
+    const db = await initDB();
+
+    try {
+        // 1. Хешируем пароль (безопасность!)
+        const saltRounds = 10;
+        const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+        // 2. Сохраняем пользователя в SQLite
+        // По умолчанию ставим роль 'user'
+        await db.run(
+            'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+            [name, email, hashedPassword, 'user']
+        );
+
+        res.status(201).send("Account success created \n You can enter <a href='/login'>login</a>.");
+    } catch (error) {
+        if (error.message.includes("UNIQUE constraint failed")) {
+            res.status(400).send("This email already created");
+        } else {
+            console.error(error);
+            res.status(500).send("Server error");
+        }
+    }
+});
+
+app.post("/login", async (req, res) => {
+    const { email, password } = req.body;
+    const db = await initDB();
+    try {
+        const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+
+        // 2. Если пользователь не найден
+        if (!user) {
+            return res.status(401).send("Wrong email or password");
+        }
+
+        // 3. Сравниваем введенный пароль с тем, что лежит в базе (хешированным)
+        const isMatch = await bcrypt.compare(password, user.password);
+
+        if (isMatch) {
+            // УСПЕХ! Тут мы будем создавать сессию позже
+            req.session.userId = user.id;
+            req.session.userName = user.name;
+            req.session.userEmail = user.email;
+            req.session.userRole = user.role;
+            console.log("Okey");
+            // ПЕРЕНАПРАВЛЯЕМ НА ПРОЕКТЫ
+            return res.redirect('/projects');
+
+            //  res.send(`Добро пожаловать, ${user.email}! Вы вошли в систему.`);
+        } else {
+            // Пароль не совпал
+            res.status(401).send("Wrong email or password");
+        }
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Server error");
+    }
+})
+
+app.get('/projects', async (req, res) => {
+    // ПРОВЕРКА: если пользователь не вошел, отправляем на логин
+    if (!req.session.userId) {
+        return res.redirect('/login');
+    }
+
+    const db = await initDB();
+    // Получаем только те проекты, которые принадлежат этому пользователю
+    const projects = await db.all('SELECT * FROM projects WHERE user_id = ?', [req.session.userId]);
+
+    // Рендерим страницу и передаем туда список проектов
+    res.render('projects', {
+        userName: req.session.userName,
+        userEmail: req.session.userEmail,
+        projects: projects
+    });
+});
+
+app.post('/projects/delete/:id', async (req, res) => {
+    if (!req.session.userId) {
+        return res.redirect('/login');
+    }
+    const db = await initDB();
+    await db.run(
+        'DELETE FROM projects WHERE id = ? AND user_id = ?',
+        [req.params.id, req.session.userId]
+    );
+    res.redirect('/projects');
+});
+
+app.get("/register", (req, res) => {
+    res.render("register");
+});
+
+app.get("/login", (req, res) => {
+    res.render("login");
+});
+
+
+app.get('/projects/new', (req, res) => {
+    if (!req.session.userId) {
+        return res.redirect('/login');
+    }
+    res.render('new-project', {
+        userName: req.session.userName,
+        userEmail: req.session.userEmail
+    });
+});
+
+app.post('/projects/new', async (req, res) => {
+    if (!req.session.userId) {
+        return res.redirect('/login');
+    }
+
+    const { name, description } = req.body;
+
+    const db = await initDB();
+    await db.run(
+        'INSERT INTO projects (name, description, user_id) VALUES (?, ?, ?)',
+        [name, description, req.session.userId]
+    );
+
+    res.redirect('/projects');
+});
+
+app.post('/projects/update', async (req, res) => {
+    if (!req.session.userId) {
+        return res.redirect('/login');
+    }
+
+    const { id, name, description } = req.body;
+
+    const db = await initDB();
+
+    await db.run(
+        'UPDATE projects SET name = ?, description = ? WHERE id = ? AND user_id = ?',
+        [name, description, id, req.session.userId]
+    );
+
+    res.redirect('/projects');
+})
+
+app.get('/projects/edit/:id', async (req, res) => {
+    if (!req.session.userId) {
+        return res.redirect('/login');
+    }
+
+    const db = await initDB();
+
+    const project = await db.get(
+        'SELECT * FROM projects WHERE id = ? AND user_id = ?',
+        [req.params.id, req.session.userId]
+    );
+
+    if (!project) {
+        return res.redirect('/projects');
+    }
+
+    res.render('update-project', { project });
+});
+
+
+app.listen(3000, async (req, res) => {
+    console.log("Server running in http://localhost:3000/projects");
+});
+
+
