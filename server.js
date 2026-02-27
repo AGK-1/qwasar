@@ -2,7 +2,7 @@ const express = require("express");
 const app = express();
 
 const bcrypt = require('bcrypt');
-const initDB = require('./db');
+const initDB = require('./tmp/db');
 const session = require('express-session');
 
 app.set("view engine", "ejs");
