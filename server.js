@@ -27,11 +27,25 @@ app.get('/', (req, res) => {
 
 app.post('/register', async (req, res) => {
     console.log("Get data:", req.body);
-    const { name, email, password } = req.body;
+    const { name, email, password, password_confirmation } = req.body;
     const db = await initDB();
 
     try {
         // 1. Хешируем пароль (безопасность!)
+        if (!password || password.trim() === "") {
+            return res.status(400).render("register", {
+                error: null,          // make sure 'error' exists
+                pass: "Password is empty!",
+                pass_confirm: null
+            });
+        };
+        if (password != password_confirmation) {
+            return res.status(400).render("register", {
+                error: null,          // make sure 'error' exists
+                pass: null,
+                pass_confirm: "Password is not same"
+            });
+        };
         const saltRounds = 10;
         const hashedPassword = await bcrypt.hash(password, saltRounds);
 
@@ -42,11 +56,14 @@ app.post('/register', async (req, res) => {
             [name, email, hashedPassword, 'user']
         );
 
-        res.status(201).send("Account success created \n You can enter <a href='/login'>login</a>.");
+        res.status(201).send("<h1 style='color:green;'>Account successfully created</h1>\nYou can <a href='/login'>login</a>.");
     } catch (error) {
         if (error.message.includes("UNIQUE constraint failed")) {
-            res.status(400).send("This email already created");
-        } else {
+            return res.status(400).render("register", {
+                error: "Email has already existed"
+            });
+        }
+        else {
             console.error(error);
             res.status(500).send("Server error");
         }
@@ -97,12 +114,13 @@ app.get('/projects', async (req, res) => {
     const db = await initDB();
     // Получаем только те проекты, которые принадлежат этому пользователю
     const projects = await db.all('SELECT * FROM projects WHERE user_id = ?', [req.session.userId]);
-
+    const all_projects = await db.all('SELECT * FROM projects WHERE user_id != ?', [req.session.userId]);
     // Рендерим страницу и передаем туда список проектов
     res.render('projects', {
         userName: req.session.userName,
         userEmail: req.session.userEmail,
-        projects: projects
+        projects: projects,
+        all_projects: all_projects
     });
 });
 
@@ -119,7 +137,7 @@ app.post('/projects/delete/:id', async (req, res) => {
 });
 
 app.get("/register", (req, res) => {
-    res.render("register");
+    res.render("register", { error: null, pass: null, pass_confirm: null });
 });
 
 app.get("/login", (req, res) => {
@@ -189,6 +207,17 @@ app.get('/projects/edit/:id', async (req, res) => {
     res.render('update-project', { project });
 });
 
+
+app.get('/logout', (req, res) => {
+    // destroy session
+    req.session.destroy((err) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).send("Ошибка при выходе");
+        }
+        res.redirect('/login');
+    });
+});
 
 app.listen(3000, async (req, res) => {
     console.log("Server running in http://localhost:3000/projects");

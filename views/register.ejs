@@ -7,7 +7,7 @@
 </head>
 
 <body>
-    
+
     <!-- <form action="/register" method="POST">
         <input type="email" name="email" required>
 
@@ -22,14 +22,37 @@
             <input type="text" name="name" placeholder="name" required>
             <span class="form-label">Name</span><br>
             <input type="email" name="email" placeholder="Email" required>
-            <span class="form-label">Email</span><br>
-            <input type="password" name="password" placeholder="Password" required>
-            <span class="form-label">Password</span><br>
-            <input type="password" name="password_confirmation" placeholder="Password confirmation" required>
-            <span class="form-label">Confirm Password</span><br>
-            <button class="btn" type="submit">Sing up</button>
+            <% if (error) { %>
+                <div class="error" style="color:red">
+                    <%= error %>
+                </div>
+                <% } else { %>
+                    <span class="form-label">Email</span><br>
+                    <% } %>
+
+                        <input type="password" name="password" placeholder="Password" >
+                        <% if (pass) { %>
+                            <div class="error" style="color:red">
+                                <%= pass %>
+                            </div>
+                            <% } else { %>
+                                <span class="form-label">Password</span><br>
+                                <% } %>
+
+
+                                    <input type="password" name="password_confirmation"
+                                        placeholder="Password confirmation">
+                                    <% if (pass_confirm) { %>
+                                        <div class="error" style="color:red">
+                                            <%= pass_confirm %>
+                                        </div>
+                                        <% } else { %>
+                                            <span class="form-label">Confirm Password</span><br>
+                                            <% } %>
+                                                
+                                                <button class="btn" type="submit">Sing up</button>
         </form>
-        <span>Already have an accaount? <a class="href" href="/login" >Sing in</a></span>
+        <span>Already have an accaount? <a class="href" href="/login">Sing in</a></span>
     </div>
 </body>
 

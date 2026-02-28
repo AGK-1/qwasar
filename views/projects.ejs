@@ -27,7 +27,47 @@
             <div class="column">
                 <span class="column-icon">⭐</span>
                 <span class="column-title">All projects</span>
+                <% all_projects.forEach(project=> { %>
+                    <div class="project-card">
+                        <div class="card-header">
+                            <div>
+                                <h2>
+                                    <%= project.name %>
+                                </h2>
+                                <div class="card-header-info">
+                                    <i class="fas fa-pen"></i>
+                                    <span>
+                                        <%= userEmail %>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
 
+                        <div class="card-body">
+                            <h3>
+                                <%= project.description %>
+                            </h3>
+                        </div>
+
+                        <div class="card-footer">
+                            <div class="stats">
+                                <div class="stat-item">
+                                    <span class="stat-icon">👥</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-icon">📁</span>
+                                    <span class="stat-number">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-icon">💬</span>
+                                    <span class="stat-number">0</span>
+                                </div>
+                            </div>
+                            <input type="hidden" id="<%= project.id %>" name="postId" value="34657" />
+
+                        </div>
+                    </div>
+                    <% }) %>
             </div>
 
             <div class="column">
@@ -73,8 +113,9 @@
                                 </div>
                             </div>
                             <input type="hidden" id="<%= project.id %>" name="postId" value="34657" />
-                            <form action="/projects/delete/<%= project.id %>" method="POST">
-                                <button type="submit" class="delete-btn">
+                            <form id="deleteForm-<%= project.id %>" action="/projects/delete/<%= project.id %>"
+                                method="POST">
+                                <button type="button" class="text-btn deleteButton" data-project-id="<%= project.id %>">
                                     <i class="fas fa-trash">❌</i>
                                 </button>
                             </form>
@@ -90,8 +131,17 @@
         </div>
     </div>
 
-
-
+    <!-- ///// Modal window -->
+    <div id="myModal" class="modal">
+        <div class="modal-content">
+            <p>Are you sure?</p>
+            <div class="modal-buttons">
+                <button class="yes" id="yesBtn">Yes</button>
+                <button class="no" id="noBtn">No</button>
+            </div>
+        </div>
+    </div>
+    <script src="/script.js" defer></script>
 </body>
 
 </html>

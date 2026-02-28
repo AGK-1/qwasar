@@ -49,11 +49,11 @@
                 </label>
             </div>
         </div>
-
+        
         <div class="aside">
             <button>Project overview</button>
-            <form action="/projects/delete/<%= project.id %>" method="POST">
-                <button type="submit" class="text-btn">
+            <form id="deleteForm-<%= project.id %>" action="/projects/delete/<%= project.id %>" method="POST">
+                <button type="button" class="text-btn deleteButton" data-project-id="<%= project.id %>">
                     Delete project
                 </button>
             </form>
@@ -61,6 +61,18 @@
         </div>
 
     </div>
+
+    <!-- ///// Modal window -->
+    <div id="myModal" class="modal">
+        <div class="modal-content">
+            <p>Are you sure?</p>
+            <div class="modal-buttons">
+                <button class="yes" id="yesBtn">Yes</button>
+                <button class="no" id="noBtn">No</button>
+            </div>
+        </div>
+    </div>
+    <script src="/script.js" defer></script>
 </body>
 
 </html>
